@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Бой с боссом</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#241b3a;color:#fff;font:18px system-ui,sans-serif;text-align:center;user-select:none;touch-action:manipulation}
+#top{width:90%;margin-top:16px}
+#bar{height:22px;background:#000;border:2px solid #fff}
+#hp{height:100%;background:#e8344e;width:100%}
+#boss{font-size:130px}
+#msg{min-height:28px;color:#ffd23f}
+#tap{width:90%;height:110px;margin-bottom:24px;border:0;border-radius:18px;font:bold 32px system-ui;background:#ffd23f;color:#241b3a}
+#tap.trap{background:#e8344e;color:#fff}
+#tap:active{transform:scale(.97)}
+body{background:radial-gradient(circle at 80% 18%,#fff3c4 0 38px,#fff3c455 40px,transparent 90px),linear-gradient(#07143a,#1d3f86 65%,#cfe2ff);overflow:hidden}
+#top{box-sizing:border-box;padding:4px 14px 14px;border-radius:20px;background:#050b22cc;border:2px solid #ffffff30}
+#bar{height:26px;border:0;border-radius:13px;overflow:hidden}
+#hp{background:linear-gradient(#ff8aa0,#e0183f 55%,#a80f35)}
+#boss{font-size:150px;filter:drop-shadow(0 0 28px #ffc53d);border-bottom:26px solid #fff;border-radius:50%;padding:0 30px;animation:fly 2.4s ease-in-out infinite alternate}
+@keyframes fly{to{transform:translateY(-14px)}}
+#msg{font-weight:bold;text-shadow:0 2px 4px #000}
+#tap{border-radius:40px;background:linear-gradient(#ffd45a,#f08c00);box-shadow:0 9px #94470a;color:#2b1600}
+.snow{position:fixed;top:-30px;pointer-events:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media(prefers-reduced-motion:reduce){#boss,.snow{animation:none}}
+</style></head><body>
+<div id="top"><p id="info"></p><div id="bar"><div id="hp"></div></div></div>
+<div id="boss"></div>
+<div id="msg">Бей, но не жми на красную кнопку</div>
+<button id="tap">★ Бей босса! ★</button>
+<script>
+const tg=window.Telegram?.WebApp; tg?.expand();
+const $=id=>document.getElementById(id), bosses=['⛄','👹','🎅','🐲','🎄'];
+let level,hp,max,time,combo,trap=false,over=false,nextTrap;
+function start(l){level=l;max=hp=40+l*20;time=20;combo=0;over=false;setTrap(false);plan();$('boss').textContent=bosses[(l-1)%5];$('tap').textContent='★ Бей босса! ★';draw()}
+function plan(){nextTrap=Date.now()+2000+Math.random()*4000}
+function setTrap(v){trap=v;$('tap').classList.toggle('trap',v);$('tap').textContent=v?'Не жми!':'★ Бей босса! ★'}
+function draw(){$('hp').style.width=hp/max*100+'%';$('info').textContent=`Босс ${level}: ${Math.round(hp/max*5000)} / 5000, ${Math.ceil(time)} с, комбо ${combo}`}
+function end(win){over=true;setTrap(false);$('tap').textContent=win?'Следующий босс':'Ещё раз';$('msg').textContent=win?'Босс побеждён!':'Время вышло';$('tap').disabled=true;setTimeout(()=>$('tap').disabled=false,1000);$('tap').dataset.next=win?level+1:level}
+$('tap').addEventListener('click',()=>{
+ if(over){$('msg').textContent='';start(+$('tap').dataset.next);return}
+ if(trap){hp=Math.min(max,hp+15);combo=0;$('msg').textContent='Ловушка! Босс подлечился';setTrap(false);plan()}
+ else{combo++;hp-=combo>=20?2:1;$('msg').textContent=combo>=20?'Двойной урон!':'';tg?.HapticFeedback?.impactOccurred('light')}
+ if(hp<=0){hp=0;draw();end(true)}else draw()
+});
+setInterval(()=>{
+ if(over)return;
+ time-=0.1;
+ if(!trap&&Date.now()>nextTrap){setTrap(true);setTimeout(()=>{if(trap){setTrap(false);plan()}},1200)}
+ draw();
+ if(time<=0){time=0;end(false)}
+},100);
+for(let i=0;i<30;i++){const f=document.createElement('div');f.className='snow';f.textContent='❄';f.style.cssText=`left:${Math.random()*100}vw;font-size:${8+Math.random()*16}px;animation-duration:${5+Math.random()*7}s;animation-delay:-${Math.random()*9}s`;document.body.append(f)}
+start(1);
+</script></body></html>
